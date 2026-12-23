@@ -1,0 +1,82 @@
+name: Ch6 & Ch7 Group Capstone Pipeline
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  # Chapter 6 — Task 2: Hard Gate inside build-and-test (SAST + SCA + Unit Test + Image Build)
+  build-and-test:
+    name: Build, Test & Hard Gate (SAST + SCA)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chapter6-fintech-capstone
+    steps:
+      - uses: actions/checkout@v4
+
+      # 1. SAST (Semgrep)
+      - name: Run Semgrep SAST
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/security-audit
+            p/secrets
+
+      # 2. SCA (Trivy Filesystem Scan — Hard Gate on CRITICAL)
+      - name: Run Trivy SCA Hard Gate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'chapter6-fintech-capstone'
+          severity: 'CRITICAL'
+          exit-code: '1'
+
+      # 3. Setup Node.js & Unit Tests
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Unit Tests
+        run: npm test
+
+      # 4. Build Hardened Multi-Stage Container Image
+      - name: Build Docker Image
+        run: docker build -t fintech-capstone:latest .
+
+  # Chapter 7 — Automated Production Readiness Checklist Gate
+  ch7-ops-readiness:
+    name: Ch7 Production Readiness Validator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate E-Commerce Production Security Readiness
+        run: python chapter7-ecommerce-capstone/validate_readiness.py
+
+  # Chapter 6 — Task 3: Dependent DAST job (runs ONLY after build-and-test succeeds)
+  dast-scan:
+    name: OWASP ZAP DAST Scan (Staging)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: 'https://example.com'
+          fail_action: false
+          allow_issue_writing: false
+      - name: Upload ZAP HTML Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ch6-zap-baseline-report
+          path: report_html.html

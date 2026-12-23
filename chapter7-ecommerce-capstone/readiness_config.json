@@ -1,0 +1,33 @@
+{
+  "service": "ecommerce-production-stack",
+  "environment": "production",
+  "iam": {
+    "root_mfa_enabled": true,
+    "wildcard_policies_count": 0,
+    "oidc_federation_enabled": true
+  },
+  "secrets": {
+    "manager": "AWS Secrets Manager",
+    "hardcoded_secrets_detected": 0,
+    "rotation_days": 90
+  },
+  "network": {
+    "db_in_private_subnet": true,
+    "ssh_rdp_open_to_world": false,
+    "allowed_admin_cidrs": ["10.0.0.0/16"],
+    "waf_enabled": true,
+    "waf_mode": "BLOCK"
+  },
+  "monitoring": {
+    "centralized_immutable_logs": true,
+    "alerts": ["failed_login_spike", "privilege_escalation", "security_group_change"]
+  },
+  "resilience": {
+    "immutable_backups_enabled": true,
+    "restore_tested_days_ago": 30
+  },
+  "incident_response": {
+    "playbook_url": "docs/ir-playbook.md",
+    "last_tabletop_days_ago": 62
+  }
+}

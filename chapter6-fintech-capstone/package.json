@@ -1,0 +1,13 @@
+{
+  "name": "fintech-capstone-api",
+  "version": "1.0.0",
+  "description": "Chapter 6 Capstone — Secure Fintech API (zero-dep Node.js demo)",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "node test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
